@@ -373,7 +373,10 @@ details p{color:var(--muted);max-width:60ch;padding-bottom:24px;margin:0;font-si
   .hero__facts strong{font-size:20px}
   .hero__facts span{font-size:12px}
   .hero__note{right:-10px}
-  .spec-list{grid-template-columns:1fr;gap:12px}
+  .hero__grid{gap:36px}
+  .hero__media{order:-1}
+  .spec-list{display:flex;gap:12px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;padding-bottom:12px;-webkit-overflow-scrolling:touch}
+  .spec-list li{flex:0 0 min(82vw,320px);scroll-snap-align:start}
   .spec{min-height:0;padding:22px;border-radius:20px;gap:20px}
   .spec__ico{width:54px;height:54px;border-radius:17px}
   .spec__ico .ico{width:26px;height:26px}
