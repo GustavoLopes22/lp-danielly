@@ -10,6 +10,12 @@ const CONFIG = {
   // Mensagem padrão + variações por posição do botão (ajuda a saber de onde veio o lead)
   waMsg: 'Olá, Danielly! Vim pelo site e gostaria de agendar uma consulta.',
   waMsgPorOrigem: {
+    'esp-transtornos':   'Olá, Danielly! Vim pelo site e gostaria de saber mais sobre o tratamento para ansiedade, depressão e outros transtornos.',
+    'esp-mulher':        'Olá, Danielly! Vim pelo site e gostaria de saber mais sobre o acompanhamento em saúde da mulher.',
+    'esp-emagrecimento': 'Olá, Danielly! Vim pelo site e gostaria de saber mais sobre o acompanhamento para obesidade e emagrecimento.',
+    'esp-compulsao':     'Olá, Danielly! Vim pelo site e gostaria de saber mais sobre o acompanhamento para transtornos alimentares, compulsão alimentar e fome emocional.',
+    'esp-bariatrica':    'Olá, Danielly! Vim pelo site e gostaria de saber como funciona a avaliação psicológica para cirurgia bariátrica.',
+    'esp-autoestima':    'Olá, Danielly! Vim pelo site e gostaria de saber mais sobre o acompanhamento para autoestima e relação com o corpo.',
     'atendimento':       'Olá, Danielly! Vim pelo site e gostaria de saber os horários disponíveis.',
     'como-funciona':     'Olá, Danielly! Vim pelo site e gostaria de agendar a minha primeira sessão.',
     'faq':               'Olá, Danielly! Vim pelo site e tenho uma dúvida sobre o atendimento.',
@@ -17,9 +23,17 @@ const CONFIG = {
   },
 
   // Endereço do consultório (atendimento presencial). '' = não exibe.
-  endereco: '',
+  endereco: 'Cachoeirinha/RS',
+
+  // Mês/ano de formatura (AAAA-MM). Os "anos de prática clínica" são calculados a partir daqui.
+  formatura: '2020-01',
+  // Quantos meses antes do aniversário de formatura o número já sobe (1 = vira em dezembro).
+  anosAntecipaMeses: 1,
 
   email: 'psidaniellysmprass@gmail.com',
+
+  // Link das avaliações no Google (aparece "Ver todas" nos depoimentos). '' = não exibe.
+  googleAvaliacoes: 'https://www.google.com/search?q=psic%C3%B3loga+danielly+s+m+prass#mpd=~916111084461484524/customers/reviews',
 
   // Redes: deixe '' para esconder o ícone
   social: {
@@ -79,6 +93,15 @@ const CONFIG = {
   });
   if (CONFIG.whatsappTexto) $('#foneTxt').textContent = CONFIG.whatsappTexto;
 
+  // Anos de prática clínica, sempre atualizados
+  if (CONFIG.formatura) {
+    const [ano, mes] = CONFIG.formatura.split('-').map(Number);
+    const hoje = new Date();
+    const meses = (hoje.getFullYear() - ano) * 12 + (hoje.getMonth() + 1 - mes) + (CONFIG.anosAntecipaMeses || 0);
+    const anos = Math.floor(meses / 12);
+    if (anos > 0) $$('[data-anos]').forEach((el) => { el.textContent = anos; });
+  }
+
   // Endereço
   if (CONFIG.endereco) {
     const end = $('#endereco');
@@ -95,6 +118,7 @@ const CONFIG = {
   const line = $('.journey__line');
   const steps = $$('.jstep:not(.jstep--end)', track);
   const jNow = $('#jNow');
+  const jBar = $('#jBar');
   const mqDesk = matchMedia('(min-width: 901px)');
   let maxShift = 0, alvo = 0, atual = 0, rafJ = null;
 
@@ -134,6 +158,7 @@ const CONFIG = {
       s.classList.toggle('is-past', i < ativo);
     });
     jNow.textContent = String(Math.max(1, ativo + 1)).padStart(2, '0');
+    if (jBar) jBar.style.setProperty('--p', atual.toFixed(4));
   };
 
   // Suaviza o movimento do trilho (interpolação), deixando a rolagem mais delicada
@@ -151,15 +176,13 @@ const CONFIG = {
     if (!rafJ) rafJ = requestAnimationFrame(loopJourney);
   };
 
-  /* ---------- Topbar, barra mobile e botão flutuante ---------- */
+  /* ---------- Topbar e botão flutuante ---------- */
   const topbar = $('#topbar');
-  const waBar = $('#waBar');
   const hero = $('.hero');
   const waFloat = $('.wa-float');
   const onScroll = () => {
     const y = window.scrollY;
     topbar.classList.toggle('is-solid', y > 20);
-    waBar.classList.toggle('is-on', y > hero.offsetHeight * 0.6);
     rolaJourney();
   };
   window.addEventListener('scroll', onScroll, { passive: true });
@@ -190,11 +213,10 @@ const CONFIG = {
     ['.hero__arch', 'rFade', 0.6],
     ['.hero__photo', 'rArch', 0.2],
     ['.hero__note', 'rUp', 1.1],
-    ['.welcome__art', 'rSoft'],
-    ['.welcome__art-note', 'rUp', 0.35],
+    ['.welcome__ph', 'rSoft'],
     ['.kicker, .sec-head__lead, .welcome__lead, .tcc__lead, .about__role, .final p, .final__mark', 'rUp'],
     ['.h2, .final__t', 'rUp'],
-    ['.value, .spec-list > li, details, .creds li, .tcc__list li', 'rUp'],
+    ['.value, .spec-list > li, .review-list > li, details, .creds li, .tcc__list li', 'rUp'],
     ['.tcc__copy > p:not(.kicker):not(.tcc__lead), .about__copy > p:not(.kicker):not(.about__role), .faq__head > p:not(.kicker), .faq__head .btn, .final .btn', 'rUp'],
     ['.tcc__media, .about__media', 'rSoft'],
     ['.tcc__media figcaption, .about__note', 'rUp', 0.5],
@@ -224,30 +246,88 @@ const CONFIG = {
      O círculo se desenha, o D e o nome aparecem e a tela se abre em íris.
      Fica no mínimo 2,2s (tempo da animação) e no máximo 5s. */
   const loader = $('#loader');
+  const html = document.documentElement;
   const semMovimento = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let liberado = false;
+  const semIntro = html.classList.contains('no-intro');
+  let liberado = false, concluido = false;
+  const conclui = () => {
+    if (concluido) return;
+    concluido = true;
+    if (loader) loader.remove();
+    html.classList.remove('is-loading');
+    reveals.forEach((el) => io.observe(el));
+  };
   const libera = () => {
     if (liberado) return;
     liberado = true;
     medeJourney(); onScroll();
-    if (semMovimento) {
-      loader.remove();
-      document.documentElement.classList.remove('is-loading');
-      reveals.forEach((el) => io.observe(el));
-      return;
-    }
+    if (semMovimento || semIntro || !loader) return conclui();
+    try { sessionStorage.setItem('dm_intro', '1'); } catch (e) {}
     loader.classList.add('is-leaving');
-    loader.addEventListener('animationend', (e) => {
-      if (e.animationName !== 'iris') return;
-      loader.remove();
-      document.documentElement.classList.remove('is-loading');
-      reveals.forEach((el) => io.observe(el));
-    });
+    loader.addEventListener('animationend', (e) => { if (e.animationName === 'iris') conclui(); });
+    setTimeout(conclui, 1800); // segurança caso a animação não dispare (aba em segundo plano)
   };
-  const aposCarregar = () => setTimeout(libera, Math.max(0, 2200 - performance.now()));
-  if (document.readyState === 'complete') aposCarregar();
-  else window.addEventListener('load', aposCarregar, { once: true });
-  setTimeout(libera, 5000);
+  if (semIntro) libera();
+  else {
+    const aposCarregar = () => setTimeout(libera, Math.max(0, 2200 - performance.now()));
+    if (document.readyState === 'complete') aposCarregar();
+    else window.addEventListener('load', aposCarregar, { once: true });
+    setTimeout(libera, 5000);
+  }
+
+  /* ---------- Carrosséis (especialidades no mobile, depoimentos sempre) ----------
+     Pontinhos indicam a posição; passa sozinho enquanto está na tela,
+     pausa quando a pessoa mexe e volta depois de alguns segundos. */
+  const carrossel = (lista, pontos, intervalo, botoes = []) => {
+    if (!lista || !pontos) return;
+    const cards = [...lista.children];
+    let atual = 0;
+    let total = 0;
+    let visivel = false;
+    let pausadoAte = 0;
+    const passo = () => (cards[1] ? cards[1].offsetLeft - cards[0].offsetLeft : 1);
+    // Quantas posições dá para rolar (no desktop aparecem vários cards de uma vez)
+    const posicoes = () => {
+      const max = lista.scrollWidth - lista.clientWidth;
+      return max <= 4 ? 1 : Math.min(cards.length, Math.ceil(max / passo() - 0.05) + 1);
+    };
+    const marca = () => {
+      const n = posicoes();
+      if (n !== total) {
+        total = n;
+        pontos.innerHTML = n > 1 ? '<i></i>'.repeat(n) : '';
+      }
+      const fim = lista.scrollLeft >= lista.scrollWidth - lista.clientWidth - 4;
+      atual = fim ? total - 1 : Math.min(total - 1, Math.round(lista.scrollLeft / passo()));
+      [...pontos.children].forEach((d, k) => d.classList.toggle('is-on', k === atual));
+    };
+    const vai = (i) => {
+      const alvo = (i + total) % total;
+      lista.scrollTo({ left: cards[alvo].offsetLeft - cards[0].offsetLeft, behavior: semMovimento ? 'auto' : 'smooth' });
+    };
+    const pausa = () => { pausadoAte = Date.now() + 8000; };
+    lista.addEventListener('scroll', marca, { passive: true });
+    window.addEventListener('resize', marca);
+    ['pointerdown', 'touchstart', 'wheel', 'focusin'].forEach((ev) => lista.addEventListener(ev, pausa, { passive: true }));
+    botoes.forEach((b) => b.addEventListener('click', () => { pausa(); vai(atual + Number(b.dataset.dir)); }));
+    new IntersectionObserver(([e]) => { visivel = e.isIntersecting; }, { threshold: 0.5 }).observe(lista);
+    marca();
+    if (!semMovimento) {
+      setInterval(() => {
+        if (total < 2 || !visivel || document.hidden || Date.now() < pausadoAte) return;
+        vai(atual + 1);
+      }, intervalo);
+    }
+  };
+  carrossel($('#specList'), $('#specDots'), 4000);
+  carrossel($('#reviewList'), $('#reviewDots'), 6500, $$('.reviews__btn'));
+
+  // Link "Ver todas" das avaliações no Google
+  const linkGoogle = $('[data-google-reviews]');
+  if (linkGoogle && CONFIG.googleAvaliacoes) {
+    linkGoogle.href = CONFIG.googleAvaliacoes;
+    linkGoogle.hidden = false;
+  }
 
   $('#ano').textContent = new Date().getFullYear();
 })();
