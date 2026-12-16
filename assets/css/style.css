@@ -125,6 +125,34 @@ section {
   font-size: 15px
 }
 
+/* ---------- Barra de rolagem ---------- */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px
+}
+
+::-webkit-scrollbar-track {
+  background: var(--cream)
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--brown);
+  border: 2px solid var(--cream);
+  border-radius: 999px
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--espresso)
+}
+
+/* Firefox (Chrome/Edge usam as regras acima) */
+@supports not selector(::-webkit-scrollbar) {
+  html {
+    scrollbar-color: var(--brown) var(--cream);
+    scrollbar-width: thin
+  }
+}
+
 /* ---------- Botões ---------- */
 .btn {
   display: inline-flex;
